@@ -1,6 +1,6 @@
 # Weekly Time Tracker
 
-A lightweight browser-based time tracker for recording start and stop times, reviewing the total time recorded in the last seven days, and exporting records to CSV.
+A small browser-based time tracker written with HTML, CSS, and vanilla JavaScript. It is designed to be easy to read and use as a teaching example.
 
 ## Features
 
@@ -10,9 +10,7 @@ A lightweight browser-based time tracker for recording start and stop times, rev
 - Export records as a CSV file for spreadsheet applications.
 - Use the app offline after it has loaded successfully once.
 - Install it from a supported browser's menu to use it as a PWA.
-## Test Run
-You can access this URL to see how it works
-<https://luyando2278.github.io/TimeTracker/TimeTracker.html>
+
 ## Run locally
 
 The service worker requires a secure context, so serve the files over `localhost` or HTTPS rather than opening the HTML file directly.
@@ -37,10 +35,23 @@ The weekly total is calculated from start/stop pairs that overlap the most recen
 
 ## Project files
 
-- `TimeTracker.html` — app interface and tracking logic.
+- `TimeTracker.html` — page structure and controls.
+- `styles.css` — page layout, colors, and responsive styles.
+- `app.js` — tracking logic, local storage, totals, and CSV export.
 - `manifest.json` — PWA metadata.
 - `sw.js` — offline asset caching.
 - `icon.svg` — app icon.
+- `apple-touch-icon.png` — 180 × 180 icon for iOS Home Screen shortcuts.
+
+## Teaching guide
+
+The code is split by responsibility so students can explore one web technology at a time:
+
+1. Start with the semantic page structure and button IDs in `TimeTracker.html`.
+2. Change colors and layout rules in `styles.css`.
+3. Follow the event listeners and helper functions in `app.js`.
+4. Inspect the browser's developer tools to view saved records in local storage.
+5. Edit `manifest.json` and `sw.js` to study PWA metadata and offline caching.
 
 ## License
 

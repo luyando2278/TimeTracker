@@ -1,13 +1,14 @@
 "use strict";
 
-var CACHE_NAME = "weekly-time-tracker-v2";
+var CACHE_NAME = "weekly-time-tracker-v3";
 var APP_FILES = [
   "./",
   "./TimeTracker.html",
   "./styles.css",
   "./app.js",
   "./manifest.json",
-  "./icon.svg"
+  "./icon.svg",
+  "./apple-touch-icon.png"
 ];
 
 self.addEventListener("install", function (event) {
