@@ -46,12 +46,33 @@
       cursor: pointer;
     }
 
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.5rem;
+      line-height: 1.1;
+    }
+
+    .intro {
+      margin: 0 0 12px;
+    }
+
     button:disabled {
       cursor: not-allowed;
       opacity: 0.55;
     }
 
-    #stopButton { background: #d84a56; }
+    #toggleButton {
+      min-height: 96px;
+      grid-column: 1 / -1;
+    }
+
+    #toggleButton {
+      background: #238b4f;
+    }
+
+    #toggleButton.stop-mode {
+      background: #d84a56;
+    }
     #exportCsvButton { color: #26334b; background: #e8edf5; }
 
     /* 週間の合計時間 */
@@ -104,8 +125,7 @@
     <p class="intro">Record start and stop times, then review your recent weekly total.</p>
 
     <section class="controls" aria-label="Time tracking controls">
-      <button id="startButton" type="button">Start</button>
-      <button id="stopButton" type="button">Stop</button>
+      <button id="toggleButton" type="button">Start</button>
       <button id="undoButton" type="button" disabled>Undo</button>
       <button id="exportCsvButton" type="button">Export CSV</button>
     </section>
@@ -131,8 +151,7 @@
       var statusElement = document.getElementById("status");
       var weeklyTotalElement = document.getElementById("weeklyTotal");
       var recordsElement = document.getElementById("records");
-      var startButton = document.getElementById("startButton");
-      var stopButton = document.getElementById("stopButton");
+      var toggleButton = document.getElementById("toggleButton");
       var undoButton = document.getElementById("undoButton");
 
       var records = readRecords();
@@ -291,8 +310,10 @@
       function render() {
         renderWeeklyTotal();
         var latestRecord = getSortedRecords().pop();
-        startButton.disabled = latestRecord !== undefined && latestRecord.type === "start";
-        stopButton.disabled = latestRecord === undefined || latestRecord.type === "stop";
+        var shouldStop = latestRecord !== undefined && latestRecord.type === "start";
+
+        toggleButton.textContent = shouldStop ? "Stop" : "Start";
+        toggleButton.classList.toggle("stop-mode", shouldStop);
         undoButton.disabled = records.length === 0;
         recordsElement.textContent = "";
 
@@ -331,19 +352,13 @@
         URL.revokeObjectURL(url);
       }
 
-      document.getElementById("startButton").addEventListener("click", function () {
+      toggleButton.addEventListener("click", function () {
         try {
-          var next = records.concat({ type: "start", timestamp: toTimestamp(new Date()) });
-          setStatus("Start recorded. " + saveRecords(next));
-        } catch (error) {
-          setStatus(error.message, true);
-        }
-      });
-
-      document.getElementById("stopButton").addEventListener("click", function () {
-        try {
-          var next = records.concat({ type: "stop", timestamp: toTimestamp(new Date()) });
-          setStatus("Stop recorded. " + saveRecords(next));
+          var latestRecord = getSortedRecords().pop();
+          var nextType = latestRecord && latestRecord.type === "start" ? "stop" : "start";
+          var next = records.concat({ type: nextType, timestamp: toTimestamp(new Date()) });
+          var storageMessage = saveRecords(next);
+          setStatus((nextType === "start" ? "Start recorded. " : "Stop recorded. ") + storageMessage);
         } catch (error) {
           setStatus(error.message, true);
         }
