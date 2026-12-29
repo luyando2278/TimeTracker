@@ -1,0 +1,168 @@
+/* Page layout */
+body {
+  margin: 0;
+  padding: 24px;
+  color: #172033;
+  background: #f3f6fb;
+  font-family: Arial, sans-serif;
+}
+
+main {
+  max-width: 520px;
+  margin: 40px auto;
+  padding: 24px;
+  background: white;
+  border: 1px solid #d5ddeb;
+  border-radius: 12px;
+}
+
+/* Title and help popup */
+.title-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+#helpButton {
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  color: #526078;
+  background: #e8edf5;
+  font-size: 0.9rem;
+  line-height: 28px;
+}
+
+.float-window {
+  position: absolute;
+  z-index: 1;
+  top: 36px;
+  right: 0;
+  min-width: 220px;
+  max-width: calc(100vw - 48px);
+  padding: 12px 14px;
+  border: 1px solid #d5ddeb;
+  border-radius: 8px;
+  color: #526078;
+  background: white;
+  box-shadow: 0 8px 24px rgba(23, 32, 51, 0.16);
+  font-size: 0.9rem;
+}
+
+.float-window[hidden] {
+  display: none;
+}
+
+.intro {
+  margin: 0 0 12px;
+}
+
+/* Buttons */
+button {
+  min-height: 48px;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  background: #315ee8;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+#toggleButton {
+  min-height: 96px;
+  grid-column: 1 / -1;
+  background: #238b4f;
+}
+
+#toggleButton.stop-mode {
+  background: #d84a56;
+}
+
+#exportCsvButton {
+  color: #26334b;
+  background: #e8edf5;
+}
+
+/* Weekly total and records */
+.weekly {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding: 16px;
+  border-radius: 8px;
+  background: #f0f3fa;
+}
+
+#weeklyTotal {
+  display: block;
+  margin-top: 4px;
+  font-size: 2rem;
+}
+
+#status {
+  min-height: 1.5em;
+  color: #526078;
+}
+
+h2 {
+  margin-bottom: 8px;
+  font-size: 1.1rem;
+}
+
+#records {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#records li {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #e1e7f0;
+  color: #526078;
+}
+
+.record-type {
+  color: #26334b;
+  font-weight: bold;
+}
+
+.empty {
+  color: #8791a3;
+}
+
+@media (max-width: 480px) {
+  body {
+    padding: 12px;
+  }
+
+  main {
+    margin: 16px auto;
+    padding: 18px;
+  }
+}

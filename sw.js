@@ -1,9 +1,11 @@
 "use strict";
 
-var CACHE_NAME = "weekly-time-tracker-v1";
+var CACHE_NAME = "weekly-time-tracker-v2";
 var APP_FILES = [
   "./",
   "./TimeTracker.html",
+  "./styles.css",
+  "./app.js",
   "./manifest.json",
   "./icon.svg"
 ];
