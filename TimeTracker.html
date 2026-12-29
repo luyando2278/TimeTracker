@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#315ee8">
+  <title>Weekly Time Tracker</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <style>
+    /* ページ全体の文字と背景 */
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: Arial, sans-serif;
+      color: #172033;
+      background: #f3f6fb;
+    }
+
+    /* メインカード */
+    main {
+      max-width: 520px;
+      margin: 40px auto;
+      padding: 24px;
+      background: white;
+      border: 1px solid #d5ddeb;
+      border-radius: 12px;
+    }
+
+    /* 4つの操作ボタンを2列に並べる */
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button {
+      min-height: 48px;
+      padding: 10px;
+      border: 0;
+      border-radius: 8px;
+      color: white;
+      background: #315ee8;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.5rem;
+      line-height: 1.1;
+    }
+
+    .intro {
+      margin: 0 0 12px;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    #toggleButton {
+      min-height: 96px;
+      grid-column: 1 / -1;
+    }
+
+    #toggleButton {
+      background: #238b4f;
+    }
+
+    #toggleButton.stop-mode {
+      background: #d84a56;
+    }
+    #exportCsvButton { color: #26334b; background: #e8edf5; }
+
+    /* 週間の合計時間 */
+    .weekly {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding: 16px;
+      border-radius: 8px;
+      background: #f0f3fa;
+    }
+
+    #weeklyTotal {
+      display: block;
+      margin-top: 4px;
+      font-size: 2rem;
+    }
+
+    /* 状態メッセージと記録一覧 */
+    #status { min-height: 1.5em; color: #526078; }
+    h2 { margin-bottom: 8px; font-size: 1.1rem; }
+    #records {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #records li {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #e1e7f0;
+      color: #526078;
+    }
+
+    .record-type { font-weight: bold; color: #26334b; }
+    .empty { color: #8791a3; }
+
+    /* スマートフォンでは余白を少し小さくする */
+    @media (max-width: 480px) {
+      body { padding: 12px; }
+      main { margin: 16px auto; padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Weekly Time Tracker</h1>
+    <p class="intro">Record start and stop times, then review your recent weekly total.</p>
+
+    <section class="controls" aria-label="Time tracking controls">
+      <button id="toggleButton" type="button">Start</button>
+      <button id="undoButton" type="button" disabled>Undo</button>
+      <button id="exportCsvButton" type="button">Export CSV</button>
+    </section>
+
+    <section class="weekly" aria-live="polite">
+      <div>
+        <span class="weekly-label">Recorded in the last 7 days (HH:MM)</span>
+        <strong id="weeklyTotal">00:00</strong>
+      </div>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <h2 class="records-heading">Current records</h2>
+    <ul id="records" aria-label="Start and stop records"></ul>
+  </main>
+
+  <script>
+      "use strict";
+
+      var STORAGE_KEY = "weeklyTimeTrackerRecords";
+      var WEEK_IN_MILLISECONDS = 7 * 24 * 60 * 60 * 1000;
+
+      var statusElement = document.getElementById("status");
+      var weeklyTotalElement = document.getElementById("weeklyTotal");
+      var recordsElement = document.getElementById("records");
+      var toggleButton = document.getElementById("toggleButton");
+      var undoButton = document.getElementById("undoButton");
+
+      var records = readRecords();
+
+      function pad(value) {
+        return ("0" + value).slice(-2);
+      }
+
+      function toTimestamp(date) {
+        return date.getFullYear() + "-" +
+          pad(date.getMonth() + 1) + "-" +
+          pad(date.getDate()) + " " +
+          pad(date.getHours()) + ":" +
+          pad(date.getMinutes()) + ":" +
+          pad(date.getSeconds());
+      }
+
+      function parseTimestamp(value) {
+        if (typeof value !== "string") {
+          throw new Error("Timestamps must use YYYY-MM-DD HH:MM:SS format.");
+        }
+
+        var readableMatch = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(value);
+        var compactMatch = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(value);
+        var parts = readableMatch || compactMatch;
+
+        if (!parts) {
+          throw new Error("Timestamps must use YYYY-MM-DD HH:MM:SS format.");
+        }
+
+        var date = new Date(
+          Number(parts[1]),
+          Number(parts[2]) - 1,
+          Number(parts[3]),
+          Number(parts[4]),
+          Number(parts[5]),
+          Number(parts[6])
+        );
+
+        if (readableMatch && toTimestamp(date) !== value) {
+          throw new Error("A record contains an invalid date or time.");
+        }
+
+        var compactValue = parts.slice(1).join("");
+        var normalizedCompactValue =
+          date.getFullYear() +
+          pad(date.getMonth() + 1) +
+          pad(date.getDate()) +
+          pad(date.getHours()) +
+          pad(date.getMinutes()) +
+          pad(date.getSeconds());
+
+        if (compactMatch && compactValue !== normalizedCompactValue) {
+          throw new Error("A record contains an invalid date or time.");
+        }
+
+        return date;
+      }
+
+      function validateRecords(value) {
+        if (!Array.isArray(value)) {
+          throw new Error("The file must contain an array of records.");
+        }
+
+        var checkedRecords = [];
+        for (var i = 0; i < value.length; i++) {
+          var record = value[i];
+          if (!record || (record.type !== "start" && record.type !== "stop")) {
+            throw new Error("Each record must have a type of start or stop.");
+          }
+
+          var timestamp = parseTimestamp(record.timestamp);
+          checkedRecords.push({ type: record.type, timestamp: toTimestamp(timestamp) });
+        }
+        return checkedRecords;
+      }
+
+      function readRecords() {
+        try {
+          var storedValue = localStorage.getItem(STORAGE_KEY);
+          if (storedValue) {
+            var normalizedRecords = validateRecords(JSON.parse(storedValue));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizedRecords));
+            return normalizedRecords;
+          }
+          return [];
+        } catch (error) {
+          setStatus("Saved record data could not be read: " + error.message, true);
+          return [];
+        }
+      }
+
+      function setStatus(message, isError) {
+        statusElement.textContent = message;
+        statusElement.style.color = isError ? "#b42332" : "";
+      }
+
+      function saveRecords(nextRecords) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(nextRecords));
+        } catch (error) {
+          throw new Error("Could not save records in local storage: " + error.message);
+        }
+
+        records = nextRecords;
+        render();
+        return "Saved in local storage.";
+      }
+
+      function getSortedRecords() {
+        return records
+          .map(function (record, index) {
+            return { type: record.type, timestamp: record.timestamp, order: index };
+          })
+          .sort(function (first, second) {
+            return first.timestamp.localeCompare(second.timestamp) || first.order - second.order;
+          });
+      }
+
+      function calculateWeeklyMilliseconds() {
+        var now = Date.now();
+        var cutoff = now - WEEK_IN_MILLISECONDS;
+        var activeStart = null;
+        var total = 0;
+
+        var sortedRecords = getSortedRecords();
+        for (var i = 0; i < sortedRecords.length; i++) {
+          var record = sortedRecords[i];
+          var time = parseTimestamp(record.timestamp).getTime();
+          if (record.type === "start") {
+            activeStart = time;
+          } else if (activeStart !== null) {
+            total += Math.max(0, Math.min(time, now) - Math.max(activeStart, cutoff));
+            activeStart = null;
+          }
+        }
+        return total;
+      }
+
+      function renderWeeklyTotal() {
+        var totalMinutes = Math.floor(calculateWeeklyMilliseconds() / 60000);
+        var hours = Math.floor(totalMinutes / 60);
+        var minutes = totalMinutes % 60;
+        weeklyTotalElement.textContent = pad(hours) + ":" + pad(minutes);
+      }
+
+      function toFilenameTimestamp(date) {
+        return String(date.getFullYear()) +
+          pad(date.getMonth() + 1) +
+          pad(date.getDate()) +
+          pad(date.getHours()) +
+          pad(date.getMinutes()) +
+          pad(date.getSeconds());
+      }
+
+      function render() {
+        renderWeeklyTotal();
+        var latestRecord = getSortedRecords().pop();
+        var shouldStop = latestRecord !== undefined && latestRecord.type === "start";
+
+        toggleButton.textContent = shouldStop ? "Stop" : "Start";
+        toggleButton.classList.toggle("stop-mode", shouldStop);
+        undoButton.disabled = records.length === 0;
+        recordsElement.textContent = "";
+
+        var sorted = getSortedRecords();
+        if (sorted.length === 0) {
+          var empty = document.createElement("li");
+          empty.className = "empty";
+          empty.textContent = "No records yet";
+          recordsElement.appendChild(empty);
+          return;
+        }
+
+        for (var i = sorted.length - 1; i >= 0; i--) {
+          var record = sorted[i];
+          var item = document.createElement("li");
+          var type = document.createElement("span");
+          type.className = "record-type";
+          type.textContent = record.type;
+          var timestamp = document.createElement("time");
+          timestamp.dateTime = record.timestamp.replace(" ", "T");
+          timestamp.textContent = record.timestamp;
+          item.append(type, timestamp);
+          recordsElement.appendChild(item);
+        }
+      }
+
+      function downloadFile(content, type, extension) {
+        var blob = new Blob([content], { type: type });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        link.href = url;
+        link.download = "time-records-" + toFilenameTimestamp(new Date()) + "." + extension;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      toggleButton.addEventListener("click", function () {
+        try {
+          var latestRecord = getSortedRecords().pop();
+          var nextType = latestRecord && latestRecord.type === "start" ? "stop" : "start";
+          var next = records.concat({ type: nextType, timestamp: toTimestamp(new Date()) });
+          var storageMessage = saveRecords(next);
+          setStatus((nextType === "start" ? "Start recorded. " : "Stop recorded. ") + storageMessage);
+        } catch (error) {
+          setStatus(error.message, true);
+        }
+      });
+
+      document.getElementById("undoButton").addEventListener("click", function () {
+        if (records.length === 0) return;
+        try {
+          var removed = records[records.length - 1];
+          var next = records.slice(0, -1);
+          setStatus("Removed " + removed.type + " record. " + saveRecords(next));
+        } catch (error) {
+          setStatus(error.message, true);
+        }
+      });
+
+      document.getElementById("exportCsvButton").addEventListener("click", function () {
+        var lines = ["type,timestamp"];
+        var sorted = getSortedRecords();
+        for (var i = 0; i < sorted.length; i++) {
+          lines.push(sorted[i].type + "," + sorted[i].timestamp);
+        }
+        downloadFile(lines.join("\r\n"), "text/csv;charset=utf-8", "csv");
+        setStatus("Records exported as CSV.");
+      });
+
+      render();
+  </script>
+</body>
+</html>
