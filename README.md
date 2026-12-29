@@ -10,7 +10,9 @@ A lightweight browser-based time tracker for recording start and stop times, rev
 - Export records as a CSV file for spreadsheet applications.
 - Use the app offline after it has loaded successfully once.
 - Install it from a supported browser's menu to use it as a PWA.
-
+## Test Run
+You can access this URL to see how it works
+<https://luyando2278.github.io/TimeTracker/TimeTracker.html>
 ## Run locally
 
 The service worker requires a secure context, so serve the files over `localhost` or HTTPS rather than opening the HTML file directly.
