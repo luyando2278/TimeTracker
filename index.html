@@ -3,7 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#315ee8">
   <title>Weekly Time Tracker</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
   <style>
     /* ページ全体の文字と背景 */
     body {
@@ -127,6 +131,8 @@
       var statusElement = document.getElementById("status");
       var weeklyTotalElement = document.getElementById("weeklyTotal");
       var recordsElement = document.getElementById("records");
+      var startButton = document.getElementById("startButton");
+      var stopButton = document.getElementById("stopButton");
       var undoButton = document.getElementById("undoButton");
 
       var records = readRecords();
@@ -284,6 +290,9 @@
 
       function render() {
         renderWeeklyTotal();
+        var latestRecord = getSortedRecords().pop();
+        startButton.disabled = latestRecord !== undefined && latestRecord.type === "start";
+        stopButton.disabled = latestRecord === undefined || latestRecord.type === "stop";
         undoButton.disabled = records.length === 0;
         recordsElement.textContent = "";
 
